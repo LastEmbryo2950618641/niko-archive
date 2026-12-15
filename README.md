@@ -66,7 +66,7 @@ npm run deploy
 npm run deploy -- --host ubuntu@111.229.32.85 \
   --target /srv/niko-archive --service-user liuqi \
   --library /home/liuqi/.local/share/wenku-archive/library \
-  --origin http://111.229.32.85 --nginx-site /etc/nginx/sites-enabled/worldseed
+  --origin https://nikoniko.cn --read-origins https://111.229.32.85 --nginx-site /etc/nginx/sites-enabled/worldseed
 ```
 
 SSH 用户需要免交互 SSH 认证和 `sudo -n` 权限。部署操作用服务端文件锁串行执行，发布包解压到临时目录，完成后清理。健康的备用即使代码版本较旧也按要求保留；需要主动升级备用时，另外执行 `niko-wenku/deploy/install-read-api.sh`。

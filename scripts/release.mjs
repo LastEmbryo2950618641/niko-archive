@@ -88,6 +88,15 @@ function run(command, args, options = {}) {
   });
 }
 const quote = value => "'" + value.replaceAll("'", "'\"'\"'") + "'";
+export function resolveReadOrigins(publicOrigin = 'https://nikoniko.cn', aliases) {
+  const defaults = new Map([
+    ['https://nikoniko.cn', 'https://111.229.32.85'],
+    ['https://111.229.32.85', 'https://nikoniko.cn'],
+    ['http://111.229.32.85', 'https://nikoniko.cn']
+  ]);
+  return { publicOrigin, readOrigins: aliases ?? defaults.get(publicOrigin) ?? '' };
+}
+
 async function main() {
   const [mode, ...args] = process.argv.slice(2);
   const { values } = parseArgs({ args, options: {
@@ -95,11 +104,13 @@ async function main() {
     target: { type: 'string', default: '/srv/niko-archive' },
     'service-user': { type: 'string', default: 'liuqi' },
     library: { type: 'string', default: '/home/liuqi/.local/share/wenku-archive/library' },
-    origin: { type: 'string', default: 'http://111.229.32.85' },
+    origin: { type: 'string' },
+    'read-origins': { type: 'string' },
     'nginx-site': { type: 'string', default: '/etc/nginx/sites-enabled/worldseed' }
   } });
   if (!['package', 'deploy', 'apply'].includes(mode)) throw new Error('用法：node scripts/release.mjs package|deploy [--archive PATH] [--host USER@HOST] [--target PATH]');
-  const readApi = { serviceUser: values['service-user'], libraryRoot: values.library, publicOrigin: values.origin, sitePath: values['nginx-site'] };
+  const readApi = { serviceUser: values['service-user'], libraryRoot: values.library,
+    ...resolveReadOrigins(values.origin, values['read-origins']), sitePath: values['nginx-site'] };
   if (mode === 'apply') {
     if (process.platform !== 'linux' || process.getuid() !== 0) throw new Error('远端发布需要 Linux 和 sudo');
     console.log(JSON.stringify(await applyRelease({ sourceRoot: repositoryRoot, targetRoot: values.target, readApi })));
@@ -117,7 +128,7 @@ async function main() {
   try {
     await run('scp', [...sshOptions, archive, values.host + ':' + remote + '.tar.gz']);
     const apply = ['sudo', '-n', 'flock', '-w', '180', '/run/lock/niko-archive-deploy.lock', '/usr/bin/node', remote + '/scripts/release.mjs', 'apply', '--target', values.target,
-      '--service-user', readApi.serviceUser, '--library', readApi.libraryRoot, '--origin', readApi.publicOrigin, '--nginx-site', readApi.sitePath];
+      '--service-user', readApi.serviceUser, '--library', readApi.libraryRoot, '--origin', readApi.publicOrigin, '--read-origins=' + readApi.readOrigins, '--nginx-site', readApi.sitePath];
     await run('ssh', [...sshOptions, values.host, 'mkdir -p ' + quote(remote) + ' && tar -xzf ' + quote(remote + '.tar.gz') + ' -C ' + quote(remote) + ' && ' + apply.map(quote).join(' ')]);
   } finally {
     try { await run('ssh', [...sshOptions, values.host, 'rm -rf -- ' + quote(remote) + ' ' + quote(remote + '.tar.gz')]); }

@@ -8,6 +8,16 @@ import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
 
 const exec = promisify(execFile);
+
+test('standby release keeps both public read hosts, without adding aliases on unrelated installations', async () => {
+  const { resolveReadOrigins } = await import('../scripts/release.mjs');
+  assert.deepEqual(resolveReadOrigins(), { publicOrigin: 'https://nikoniko.cn', readOrigins: 'https://111.229.32.85' });
+  assert.equal(resolveReadOrigins('http://111.229.32.85').readOrigins, 'https://nikoniko.cn');
+  assert.equal(resolveReadOrigins('https://111.229.32.85').readOrigins, 'https://nikoniko.cn');
+  assert.equal(resolveReadOrigins('https://books.example').readOrigins, '');
+  assert.equal(resolveReadOrigins('https://books.example', 'https://192.0.2.10').readOrigins, 'https://192.0.2.10');
+  assert.equal(resolveReadOrigins('https://nikoniko.cn', '').readOrigins, '');
+});
 async function fixture(t) {
   const base = await mkdtemp(join(tmpdir(), 'niko-release-'));
   t.after(() => rm(base, { recursive: true, force: true }));
