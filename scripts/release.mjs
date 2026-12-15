@@ -106,7 +106,8 @@ async function main() {
     library: { type: 'string', default: '/home/liuqi/.local/share/wenku-archive/library' },
     origin: { type: 'string' },
     'read-origins': { type: 'string' },
-    'nginx-site': { type: 'string', default: '/etc/nginx/sites-enabled/worldseed' }
+    // The IP and domain server blocks include the same library routes.
+    'nginx-site': { type: 'string', default: '/etc/nginx/snippets/niko-home-server.conf' }
   } });
   if (!['package', 'deploy', 'apply'].includes(mode)) throw new Error('用法：node scripts/release.mjs package|deploy [--archive PATH] [--host USER@HOST] [--target PATH]');
   const readApi = { serviceUser: values['service-user'], libraryRoot: values.library,
